@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peminjaman Barang</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        /* Stats */
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat .angka {
+            font-size: 28px;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat .label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .stat.total .angka { color: #2196F3; }
+        .stat.belum .angka { color: #f44336; }
+        .stat.sudah .angka { color: #4CAF50; }
+
+        /* Form */
+        .form {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2196F3;
+        }
+
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1976D2;
+        }
+
+        button.hapus-semua {
+            background: #f44336;
+            margin-top: 10px;
+        }
+
+        /* List */
+        .list {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .list-header {
+            background: #333;
+            color: white;
+            padding: 12px 15px;
+            font-size: 14px;
+        }
+
+        .item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .item:last-child {
+            border-bottom: none;
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .info {
+            flex: 1;
+        }
+
+        .info .nama {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .info .detail {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .info .tanggal {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-belum {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .status-sudah {
+            background: #e9;
+           e8f5 color: #2e7d32;
+        }
+
+        .btn-hapus {
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-left: auto;
+        }
+
+        .btn-hapus:hover {
+            background: #f57c00;
+        }
+
+        .empty {
+            padding: 40px;
+            text-align: center;
+            color: #999;
+        }
+
+        .strikethrough .nama,
+        .strikethrough .detail {
+            text-decoration: line-through;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📋 Peminjaman Barang</h1>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat total">
+            <span class="angka" id="total">0</span>
+            <span class="label">Total</span>
+        </div>
+        <div class="stat belum">
+            <span class="angka" id="belum">0</span>
+            <span class="label">Belum Struk</span>
+        </div>
+        <div class="stat sudah">
+            <span class="angka" id="sudah">0</span>
+            <span class="label">Sudah Struk</span>
+        </div>
+    </div>
+
+    <!-- Form Input -->
+    <div class="form">
+        <input type="text" id="namaBarang" placeholder="Nama Barang (contoh: Bor, Laptop)">
+        <input type="text" id="namaPeminjam" placeholder="Nama Peminjam">
+        <input type="date" id="tanggal">
+        <button onclick="tambah()">➕ Tambah Peminjaman</button>
+    </div>
+
+    <!-- Daftar -->
+    <div class="list">
+        <div class="list-header">📝 Daftar Peminjaman</div>
+        <div id="daftar">
+            <div class="empty">Belum ada data</div>
+        </div>
+    </div>
+
+    <button class="hapus-semua" onclick="hapusSemua()">🗑️ Hapus Semua Data</button>
+</div>
+
+<script>
+    // === DATA ===
+    let data = JSON.parse(localStorage.getItem('peminjaman')) || [];
+    let namaBarangList = JSON.parse(localStorage.getItem('namaBarang')) || ['Bor', 'Kamera', 'Laptop', 'Proyektor'];
+
+    // Set tanggal hari ini
+    document.getElementById('tanggal').valueAsDate = new Date();
+
+    // === FUNCTIONS ===
+
+    function simpan() {
+        localStorage.setItem('peminjaman', JSON.stringify(data));
+        localStorage.setItem('namaBarang', JSON.stringify(namaBarangList));
+        render();
+    }
+
+    function tambah() {
+        const barang = document.getElementById('namaBarang').value.trim();
+        const peminjam = document.getElementById('namaPeminjam').value.trim();
+        const tgl = document.getElementById('tanggal').value;
+
+        if (!barang || !peminjam || !tgl) {
+            alert('Mohon isi semua kolom!');
+            return;
+        }
+
+        // Tambah ke list nama barang jika belum ada
+        if (!namaBarangList.includes(barang)) {
+            namaBarangList.push(barang);
+        }
+
+        data.unshift({
+            id: Date.now(),
+            barang: barang,
+            peminjam: peminjam,
+            tanggal: tgl,
+            struk: false
+        });
+
+        // Reset form
+        document.getElementById('namaBarang').value = '';
+        document.getElementById('namaPeminjam').value = '';
+        document.getElementById('tanggal').valueAsDate = new Date();
+
+        simpan();
+    }
+
+    function toggleStruk(id) {
+        const item = data.find(d => d.id === id);
+        if (item) {
+            item.struk = !item.struk;
+            simpan();
+        }
+    }
+
+    function hapus(id) {
+        if (confirm('Hapus data ini?')) {
+            data = data.filter(d => d.id !== id);
+            simpan();
+        }
+    }
+
+    function hapusSemua() {
+        if (confirm('Hapus SEMUA data? Ini tidak bisa dibatalkan!')) {
+            data = [];
+            simpan();
+        }
+    }
+
+    function render() {
+        const container = document.getElementById('daftar');
+        
+        if (data.length === 0) {
+            container.innerHTML = '<div class="empty">Belum ada data</div>';
+            document.getElementById('total').textContent = '0';
+            document.getElementById('belum').textContent = '0';
+            document.getElementById('sudah').textContent = '0';
+            return;
+        }
+
+        let html = '';
+        let belum = 0;
+        let sudah = 0;
+
+        data.forEach(item => {
+            if (item.struk) sudah++;
+            else belum++;
+
+            html += `
+                <div class="item ${item.struk ? 'strikethrough' : ''}">
+                    <input type="checkbox" class="checkbox" 
+                        ${item.struk ? 'checked' : ''} 
+                        onchange="toggleStruk(${item.id})">
+                    <div class="info">
+                        <div class="nama">${item.barang}</div>
+                        <div class="detail">${item.peminjam}</div>
+                        <div class="tanggal">📅 ${item.tanggal}</div>
+                    </div>
+                    <span class="status-badge ${item.struk ? 'status-sudah' : 'status-belum'}">
+                        ${item.struk ? '✓ Sudah Struk' : '⏳ Belum Struk'}
+                    </span>
+                    <button class="btn-hapus" onclick="hapus(${item.id})">Hapus</button>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+        document.getElementById('total').textContent = data.length;
+        document.getElementById('belum').textContent = belum;
+        document.getElementById('sudah').textContent = sudah;
+    }
+
+    // Initial render
+    render();
+</script>
+
+</body>
+</html>
